@@ -1,2 +1,0 @@
-FLASK_APP=kilakochen
-FLASK_DEBUG=false

@@ -13,7 +13,7 @@ from config import Config
 from flask_wtf import CSRFProtect
 
 
-__version__ = "1.3.7"
+from kilakochen._version import __version__
 
 
 def get_locale():

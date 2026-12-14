@@ -2,7 +2,15 @@
 
 KilaKochen ist eine Flask-basierte Webapplikation zur Verwaltung und Bereitstellung von Kochplänen für einen Kinderladen. Die Anwendung ermöglicht es, Rezepte zu verwalten, Wochenpläne zu erstellen und diese als PDF zu exportieren.
 
+**Version:** 1.5.0 ✅
+
 Diese Applikation ist der Nachfolger einer ursprünglichen PHP-Implementierung.
+
+## 🚨 Wichtige Sicherheitshinweise
+
+> **Hinweis für Entwickler:** In der Entwicklung wird ein Standard-SECRET_KEY verwendet. Bitte setzen Sie für die Produktion eine eigene, sichere SECRET_KEY Umgebungsvariable!
+
+> **Neuerungen:** Alle kritischen Sicherheitsprobleme (P0) wurden behoben.heoben. Siehe [Dokumentation](docs/P0_KRITISCHE_FIXES_PLAN.md) für Details.
 
 ## Features
 
@@ -64,13 +72,44 @@ pytest
 
 ## Konfiguration
 
-Die Anwendung nutzt Umgebungsvariablen für die Konfiguration. Diese können in einer `.env`-Datei im Wurzelverzeichnis hinterlegt werden. **Hinweis:** Ein fehlender `SECRET_KEY` führt dazu, dass die Anwendung aus Sicherheitsgründen nicht startet.
+Die Anwendung nutzt Umgebungsvariablen für die Konfiguration. Diese können in einer `.env`-Datei im Wurzelverzeichnis hinterlegt werden.
 
-- `SECRET_KEY`: **Erforderlich.** Ein langer, zufälliger String für die Sitzungssicherheit.
-- `DATABASE_URL`: Verbindungs-String für die Datenbank (z.B. `sqlite:///app.db` oder `mysql+pymysql://user:pass@host/db`).
-- `MAIL_SERVER`, `MAIL_PORT`, etc.: Einstellungen für den E-Mail-Versand.
-- `FLASK_APP`: Sollte auf `kilakochen` gesetzt sein.
-- `FLASK_DEBUG`: Aktiviert den Debug-Modus (standardmäßig `false` in `.flaskenv` für maximale Sicherheit).
+### 🔒 Erforderliche Umgebungsvariablen (Produktion)
+
+- `SECRET_KEY`: **Erforderlich für Produktion.** Ein langer, zufälliger String für die Sitzungssicherheit (mindestens 32 Zeichen).
+  - *In Entwicklung:* Wird automatisch generiert (mit Warnung)
+
+### 📧 Optionale Umgebungsvariablen
+
+- `DATABASE_URL`: Verbindungs-String für die Datenbank (Standard: `sqlite:///app.db`)
+- `ADMINS`: Admin-E-Mail-Adressen (kommagetrennt, z.B. `admin1@example.com,admin2@example.com`)
+- `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD`: Einstellungen für den E-Mail-Versand
+- `FLASK_APP`: Sollte auf `kilakochen` gesetzt sein (Standard)
+- `FLASK_DEBUG`: Aktiviert den Debug-Modus (Standard: `false` in `.flaskenv`)
+- `FLASK_FORCE_HTTPS`: Erzwingt HTTPS-Umleitung in Produktion (Standard: `false`)
+
+### 📄 .env-Beispieldatei
+
+```bash
+# Erforderlich für Produktion
+SECRET_KEY=your-very-secure-secret-key-here-at-least-32-characters
+
+# Optional
+DATABASE_URL=sqlite:////path/to/your/database.db
+ADMINS=admin@kinderladen.de,webmaster@kinderladen.de
+MAIL_SERVER=smtp.example.com
+MAIL_PORT=587
+MAIL_USE_TLS=true
+MAIL_USERNAME=your-email@example.com
+MAIL_PASSWORD=your-email-password
+
+# Flask-Konfiguration
+FLASK_APP=kilakochen
+FLASK_DEBUG=false
+FLASK_FORCE_HTTPS=true
+```
+
+**Hinweis:** In der Entwicklung können Sie ohne explizite SECRET_KEY starten – es wird eine Standard-Key verwendet und eine Warnung ausgegeben.
 
 ## Starten der Anwendung
 
@@ -85,11 +124,24 @@ Die Anwendung ist standardmäßig unter `http://127.0.0.1:5000` erreichbar.
 ## Projektstruktur
 
 - `kilakochen/`: Hauptpaket der Anwendung.
-  - `auth/`: Authentifizierung (Login/Logout).
-  - `recipe/`: Verwaltung von Rezepten.
-  - `ingredient/`: Verwaltung von Zutaten.
-  - `main/`: Hauptlogik (Wochenpläne, Index, Statistiken).
-  - `models.py`: Datenbankmodelle.
-  - `templates/`: HTML-Templates.
-- `migrations/`: Datenbank-Migrationsskripte.
-- `tests/`: Automatisierte Tests.
+  - `_version.py`: Zentrale Versionsverwaltung (aus pyproject.toml)
+  - `__init__.py`: Flask-App-Factory und Konfiguration
+  - `auth/`: Authentifizierung (Login/Logout)
+  - `recipe/`: Verwaltung von Rezepten
+  - `ingredient/`: Verwaltung von Zutaten
+  - `main/`: Hauptlogik (Wochenpläne, Index, Statistiken)
+  - `models.py`: Datenbankmodelle
+  - `config.py`: Konfiguration (Umgebungsvariablen)
+  - `templates/`: HTML-Templates
+- `docs/`: Projekt-Dokumentation
+  - `ANALYSE.md`: Vollständige Projektanalyse
+  - `P0_KRITISCHE_FIXES_PLAN.md`: Detaillierter Plan für kritische Fixes
+  - `ER_DIAGRAMM.md`: Entity-Relationship-Diagramm der Datenbank
+- `migrations/`: Datenbank-Migrationsskripte (Alembic)
+- `tests/`: Automatisierte Tests
+
+## 📚 Dokumentation
+
+- [Projektanalyse](docs/ANALYSE.md) – Vollständige Bewertung und Empfehlungen
+- [P0 Kritische Fixes Plan](docs/P0_KRITISCHE_FIXES_PLAN.md) – Umsetzung der Priorität-0-Probleme
+- [ER-Diagramm](docs/ER_DIAGRAMM.md) – Datenbankmodell-Visualisierung

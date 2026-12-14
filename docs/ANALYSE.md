@@ -24,7 +24,7 @@
 
 ### Projektbasisdaten
 - **Name:** KilaKochen – Kochplaner für den Kinderladen
-- **Version:** 1.5.0 (pyproject.toml) / 1.3.7 (__init__.py – **Inkonsistenz!**)
+- **Version:** 1.5.0 (zentral aus pyproject.toml) ✅ **BEHOBEN**
 - **Typ:** Flask-basierte Webapplikation
 - **Zweck:** Verwaltung von Kochplänen, Rezepten, Allergenen und Einkaufslisten für einen Kinderladen
 - **Nachfolger:** Ursprüngliche PHP-Implementierung
@@ -186,7 +186,7 @@ src/kilakochen/
 # __init__.py: __version__ = "1.3.7"
 ```
 **⚠️ Problem:** Zwei verschiedene Versionsnummern – führt zu Verwirrung und potenziellen Deployment-Problemen.
-**💡 Lösung:** Eine zentrale Versionsquelle verwenden (z.B. nur pyproject.toml).
+**💡 Lösung:** Eine zentrale Versionsquelle verwenden (nur pyproject.toml).
 
 ---
 
@@ -601,15 +601,15 @@ SESSION_REFRESH_EACH_REQUEST = True
 
 ---
 
-### 🔴 P0 – Kritisch (sofort beheben)
+### ✅ P0 – Kritisch (sofort beheben) – **ALLE BEHOBEN**
 
-| **#** | **Problem** | **Lösung** | **Aufwand** | **Impact** |
-|-------|------------|------------|-------------|------------|
-| 1 | Versionsinkonsistenz | Eine zentrale Version in pyproject.toml, __init__.py aus pyproject.toml lesen | 1h | ⭐⭐⭐⭐⭐ |
-| 2 | SECRET_KEY zu streng | Entwicklungs-Fallback hinzufügen | 15m | ⭐⭐⭐⭐⭐ |
-| 3 | SQL Injection Risiko in Logs | F-Strings mit Benutzerinput vermeiden | 30m | ⭐⭐⭐⭐ |
-| 4 | Hardcoded Admin-E-Mail | Aus Umgebungsvariable lesen | 20m | ⭐⭐⭐⭐ |
-| 5 | Keine Passwort-Stärkenprüfung | Validierung in set_password() | 1h | ⭐⭐⭐⭐⭐ |
+| **#** | **Problem** | **Lösung** | **Aufwand** | **Impact** | **Status** |
+|-------|------------|------------|-------------|------------|------------|
+| P0-1 | Versionsinkonsistenz | Eine zentrale Version in pyproject.toml, __init__.py aus pyproject.toml lesen | 1h | ⭐⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P0-2 | SECRET_KEY zu streng | Entwicklungs-Fallback hinzufügen | 15m | ⭐⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P0-3 | SQL Injection Risiko in Logs | F-Strings mit Benutzerinput vermeiden | 30m | ⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P0-4 | Hardcoded Admin-E-Mail | Aus Umgebungsvariable lesen | 20m | ⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P0-5 | Keine Passwort-Stärkenprüfung | Validierung in set_password() | 1h | ⭐⭐⭐⭐⭐ | ✅ **Erledigt** |
 
 ---
 

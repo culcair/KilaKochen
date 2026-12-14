@@ -23,7 +23,11 @@ def get_ingredient(old_rezept: Recipe, recipe_id: int) -> list[RecipeIngredient]
                 result.append(tmp)
         except AttributeError as e:
             logger.error(e)
-            logger.error(f"Rezept: {old_rezept.Titel} Zutaten: {old_rezept.rezepte_zutaten}")
+            logger.error(
+                "Rezept: %s, Zutaten: %s",
+                str(old_rezept.Titel) if hasattr(old_rezept, 'Titel') else "None",
+                str(old_rezept.rezepte_zutaten) if hasattr(old_rezept, 'rezepte_zutaten') else "None"
+            )
 
 
     return result
@@ -40,7 +44,7 @@ def get_recipe_category_id(bezeichnung: str | None) -> int | None:
 def migrate_recipes(db):
     rezepte = Recipe.query.count()
     for rezept in Recipe.query.all():
-        logger.info(rezept.Titel)
+        logger.info("Verarbeite Rezept: %s", str(rezept.Titel) if hasattr(rezept, 'Titel') else "Unknown")
         if rezept.rezeptkategorien is not None:
             cat_id = get_recipe_category_id(rezept.rezeptkategorien.BezeichnungSingular)
         else:
@@ -60,4 +64,4 @@ def migrate_recipes(db):
 
     recipes = Recipe.query.count()
 
-    logger.info(f"Anzahl alter Rezepte:{rezepte} Anzahl neuer Rezepte:{recipes}")
+    logger.info("Anzahl alter Rezepte: %d, Anzahl neuer Rezepte: %d", rezepte, recipes)

@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from typing import List
+import re
 
 from flask_login import UserMixin
 from sqlalchemy import (
@@ -66,7 +67,39 @@ class User(db.Model, UserMixin):
         DateTime, default=lambda: datetime.now(timezone.utc), nullable=True
     )
 
-    def set_password(self, password) -> None:
+    def set_password(self, password: str) -> None:
+        """
+        Setzt das Passwort mit Validierung.
+        
+        Validierungsregeln:
+        - Mindestens 8 Zeichen
+        - Mindestens 1 Großbuchstabe
+        - Mindestens 1 Kleinbuchstabe
+        - Mindestens 1 Ziffer
+        - Mindestens 1 Sonderzeichen
+        
+        Raises:
+            ValueError: Wenn Passwort die Regeln nicht erfüllt
+        """
+        errors = []
+        
+        if len(password) < 8:
+            errors.append("mindestens 8 Zeichen lang")
+        if not re.search(r"[A-Z]", password):
+            errors.append("mindestens einen Großbuchstaben")
+        if not re.search(r"[a-z]", password):
+            errors.append("mindestens einen Kleinbuchstaben")
+        if not re.search(r"\d", password):
+            errors.append("mindestens eine Ziffer")
+        if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+            errors.append("mindestens ein Sonderzeichen (!@#$%^&*(),.?\":{}|<>) ")
+        
+        if errors:
+            raise ValueError(
+                f"Passwort muss {' und '.join(errors)} enthalten. "
+                f"Aktuelle Länge: {len(password)} Zeichen."
+            )
+        
         self.password = generate_password_hash(password)
 
     def check_password(self, password:str) -> bool:
