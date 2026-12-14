@@ -52,7 +52,7 @@ def create_app(config_class=Config):
     babel.init_app(app, locale_selector=get_locale)
     bootstrap.init_app(app)
     csrf.init_app(app)
-    if not app.testing:
+    if not app.testing and not app.debug:
         talisman.init_app(app)
 
     from kilakochen.errors import bp as errors_bp

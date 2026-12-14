@@ -1,5 +1,5 @@
-from kilakochen.models import User
-from kilakochen import db
+from kilakochen import User
+
 
 def test_setup_db_logic(client):
     # Im Testing-Fixture wird db.create_all() bereits aufgerufen, 

@@ -2,13 +2,12 @@ from flask_login import current_user, login_required
 from sqlalchemy import select, exc
 from sqlalchemy.exc import SQLAlchemyError
 
-from kilakochen.main import bp
 from flask import redirect, render_template, url_for, flash, request
 from flask_weasyprint import HTML, render_pdf
 from datetime import datetime, timedelta, date
 
 from kilakochen.models import MealPlan, Recipe, Allergen
-
+from kilakochen.main import bp
 from kilakochen.main.forms import EditDayForm
 from kilakochen import db
 

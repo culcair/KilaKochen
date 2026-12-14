@@ -1,4 +1,4 @@
-from kilakochen.models import User, Recipe, Ingredient, RecipeCategory
+from kilakochen import User, Recipe, Ingredient, RecipeCategory
 
 def test_new_user():
     u = User(username='test', given_name='Test', first_name='User', level=5)

@@ -1,4 +1,4 @@
-from kilakochen.models import User, Recipe, RecipeCategory
+from kilakochen import User, Recipe, RecipeCategory
 from kilakochen import db
 
 def test_login_logout(client, auth):

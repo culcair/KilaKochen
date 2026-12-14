@@ -1,6 +1,6 @@
 from flask import session
 from flask_login import current_user
-from kilakochen.models import User
+from kilakochen import User
 from kilakochen import db
 
 def test_secret_route_unauthenticated(client):

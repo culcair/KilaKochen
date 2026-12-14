@@ -20,7 +20,7 @@ def test_recipe_overview(client):
 
 def test_recipe_view(client, auth):
     # Erst ein Rezept anlegen
-    from kilakochen.models import Recipe, RecipeCategory
+    from kilakochen import Recipe, RecipeCategory
     from kilakochen import db
     cat = RecipeCategory(name='Hauptspeise', code='H')
     r = Recipe(name='Testrezept', description='Bla', category=cat, author='Junie', active=True)
