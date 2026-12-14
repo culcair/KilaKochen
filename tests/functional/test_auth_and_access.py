@@ -4,7 +4,7 @@ from kilakochen import db
 def test_login_logout(client, auth):
     # User anlegen
     user = User(username='testuser', active=True, level=10, first_name='Test', given_name='User')
-    user.set_password('testpass')
+    user.set_password('TestPass123!')
     db.session.add(user)
     db.session.commit()
 
@@ -38,7 +38,7 @@ def test_unauthorized_access(client):
 def test_admin_only_access(client, auth):
     # User mit niedrigem Level
     user = User(username='cook', active=True, level=5, first_name='Cook', given_name='User')
-    user.set_password('pass')
+    user.set_password('TestPass123!')
     db.session.add(user)
     db.session.commit()
 
@@ -46,7 +46,7 @@ def test_admin_only_access(client, auth):
     
     # User bearbeiten (anderer User) sollte fehlschlagen/umleiten
     admin = User(username='admin', active=True, level=15, first_name='Admin', given_name='User')
-    admin.set_password('adminpass')
+    admin.set_password('AdminPass123!')
     db.session.add(admin)
     db.session.commit()
     

@@ -10,7 +10,7 @@ def test_secret_route_unauthenticated(client):
 def test_login(client, auth):
     # User anlegen
     user = User(username='ch', active=True, level=10, first_name='Test', given_name='User')
-    user.set_password('test')
+    user.set_password('TestPass123!')
     db.session.add(user)
     db.session.commit()
 

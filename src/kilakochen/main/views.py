@@ -1,20 +1,23 @@
 from flask_login import current_user, login_required
 from sqlalchemy import select, exc
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import joinedload
 
 from flask import redirect, render_template, url_for, flash, request
 from flask_weasyprint import HTML, render_pdf
 from datetime import datetime, timedelta, date
 
-from kilakochen.models import MealPlan, Recipe, Allergen
+from kilakochen.models import MealPlan, Recipe, Allergen, RecipeIngredient, Ingredient
 from kilakochen.main import bp
 from kilakochen.main.forms import EditDayForm
+from kilakochen.utils.date_utils import get_date, get_week
 from kilakochen import db
 
 
 @bp.route("/")
 def index():
     return render_template("index.html", page_title="Startseite")
+
 
 def get_rezepte(kategorie):
     res = (
@@ -27,26 +30,31 @@ def get_rezepte(kategorie):
     choices = [(None, "")] + [(x.ID, x.Titel) for x in res]
     return choices
 
+
 @bp.route("/stats")
 def stats():
-    meals  = {}
-    for meal_plan in MealPlan.query.all():
+    # Eager Loading für bessere Performance
+    meals = {}
+    meal_plans = MealPlan.query.options(
+        joinedload(MealPlan.main_dish)
+    ).all()
+    
+    for meal_plan in meal_plans:
         if meal_plan.main_dish is not None:
-
-
             if meal_plan.main_dish_id in meals:
                 meals[meal_plan.main_dish_id]["count"] += 1
             else:
                 meals[meal_plan.main_dish_id] = {
-                    "count":1,
-                    "name" : meal_plan.main_dish.name
+                    "count": 1,
+                    "name": meal_plan.main_dish.name
                 }
     return render_template(
         "stats.html",
         meals=meals
     )
 
-def populate_editheuteform(plan : MealPlan, form : EditDayForm, given_date):
+
+def populate_editheuteform(plan: MealPlan, form: EditDayForm, given_date):
     if plan is not None:
         form.date.data = plan.date
         if plan.main_dish is not None:
@@ -78,18 +86,52 @@ def populate_editheuteform(plan : MealPlan, form : EditDayForm, given_date):
     return plan, form
 
 
-def get_date( raw_date : date | str) -> date :
+def get_week_plans(given_date: date) -> list[MealPlan]:
     """
-    :param raw_date:
-    :return: given_date
+    Lädt alle MealPlans für eine Woche in einem Query (Bulk-Loading).
+    
+    Behebt das N+1 Query Problem (P1-6).
+    
+    Args:
+        given_date: Startdatum der Woche
+        
+    Returns:
+        Liste mit 5 MealPlan-Objekten (Mo-Fr), fehlende Tage als leere MealPlans
     """
-    if raw_date is None:
-        given_date = datetime.today().date()
-    elif type(raw_date) == str:
-        given_date = datetime.fromisoformat(raw_date).date()
-    else:
-        given_date = raw_date
-    return given_date
+    given_week = get_week(given_date)
+    
+    # Bulk-Loading: Alle MealPlans für die Woche auf einmal laden
+    # Eager Loading für Rezepte und deren Zutaten/Allergene (P1-7)
+    recipe_load_options = (
+        joinedload(MealPlan.main_dish)
+        .joinedload(Recipe.ingredients)
+        .joinedload(RecipeIngredient.ingredient)
+        .joinedload(Ingredient.allergens)
+    )
+    
+    plaene = MealPlan.query.options(
+        recipe_load_options,
+        joinedload(MealPlan.side_dish)
+        .joinedload(Recipe.ingredients)
+        .joinedload(RecipeIngredient.ingredient)
+        .joinedload(Ingredient.allergens),
+        joinedload(MealPlan.dessert)
+        .joinedload(Recipe.ingredients)
+        .joinedload(RecipeIngredient.ingredient)
+        .joinedload(Ingredient.allergens),
+    ).filter(
+        MealPlan.date.in_(given_week)
+    ).all()
+    
+    # In Dictionary umwandeln für schnellen Zugriff
+    plan_dict = {plan.date: plan for plan in plaene}
+    
+    # Fehlende Tage mit leeren MealPlan-Objekten ergänzen
+    for day in given_week:
+        if day not in plan_dict:
+            plan_dict[day] = MealPlan(date=day)
+    
+    return [plan_dict[day] for day in given_week]
 
 
 @bp.route("/day/<string:raw_date>/edit", methods=["GET", "POST"])
@@ -122,9 +164,10 @@ def day_edit(raw_date: str):
 
     return render_template("edit_day.html", form=form)
 
+
 @bp.get("/day/<string:raw_date>")
 @bp.get("/today")
-def day(raw_date = None):
+def day(raw_date=None):
     given_date = get_date(raw_date)
 
     data = MealPlan.query.filter_by(date=given_date).one_or_none()
@@ -167,17 +210,10 @@ def week_overview():
 @bp.route("/week/print")
 def print_week(raw_date=None):
     given_date = get_date(raw_date)
-    given_week = get_week(given_date)
     kw = given_date.isocalendar().week
-    plaene = []
-    for given_day in given_week:
-        res = db.session.scalars(
-            select(MealPlan).filter_by(date=given_day)
-        ).one_or_none()
-        if res is None:
-            plaene.append(MealPlan(date=given_day))
-        else:
-            plaene.append(res)
+    
+    # Bulk-Loading (P1-6)
+    plaene = get_week_plans(given_date)
 
     overview_allergens = Allergen.query.filter(Allergen.active == True).all()
 
@@ -190,50 +226,40 @@ def print_week(raw_date=None):
         overview_allergens=overview_allergens
     )
     tmp = HTML(string=html_string)
-    #    return html_string
     download_filename = "Wochenplan-KW{}.pdf".format(kw)
     return render_pdf(tmp, automatic_download=True, download_filename=download_filename)
 
 
-def get_allergens(recipe_id : int, short : bool = False) -> list:
-    """Returns sorted list of allergens for recipe"""
-    data = Recipe.query.filter_by(id=recipe_id).one_or_404()
+def get_allergens(recipe_id: int, short: bool = False) -> list:
+    """Returns sorted list of allergens for recipe (mit Eager Loading, P1-7)"""
+    data = Recipe.query.options(
+        joinedload(Recipe.ingredients)
+        .joinedload(RecipeIngredient.ingredient)
+        .joinedload(Ingredient.allergens)
+    ).filter_by(id=recipe_id).one_or_404()
+    
     allergens = set()
-
-
     for recipe_ingredient in data.ingredients:
         for allergen in recipe_ingredient.ingredient.allergens:
-            if short :
+            if short:
                 allergens.add(allergen.code)
             else:
                 allergens.add(allergen.name)
 
-    result = sorted(allergens)
-    return result
+    return sorted(allergens)
+
 
 @bp.route("/week/<string:raw_date>")
 @bp.route("/week")
 def week(raw_date=None):
-    if raw_date is None:
-        given_date = datetime.today().date()
-    else:
-        given_date = datetime.fromisoformat(raw_date).date()
+    given_date = get_date(raw_date)
     given_week = get_week(given_date)
     kw = given_date.isocalendar().week
     previous_week = given_week[0] + timedelta(weeks=-1)
     next_week = given_week[0] + timedelta(weeks=1)
 
-    plaene = []
-    for given_day in given_week:
-        plan = db.session.scalars(
-            select(MealPlan).filter_by(date=given_day)
-        ).one_or_none()
-        if plan is None:
-            plaene.append(MealPlan(date=given_day))
-        else:
-            plaene.append(plan)
-
-
+    # Bulk-Loading statt N+1 Queries (P1-6)
+    plaene = get_week_plans(given_date)
 
     overview_allergens = Allergen.query.filter(Allergen.active == True).all()
 
@@ -246,15 +272,6 @@ def week(raw_date=None):
         next=next_week,
         overview_allergens=overview_allergens
     )
-
-
-def get_week(given_date, given_offset=0):
-    weekday = given_date.isoweekday()
-    # The start of the week
-    start = (given_date - timedelta(days=weekday - 1)) + timedelta(weeks=given_offset)
-    # build a simple range
-    dates = [start + timedelta(days=d) for d in range(5)]
-    return dates
 
 
 @bp.route("/week/edit/<string:raw_date>", methods=["GET", "POST"])
@@ -271,15 +288,13 @@ def edit_week(raw_date):
     previous_week = given_week[0] + timedelta(weeks=-1)
     next_week = given_week[0] + timedelta(weeks=1)
 
-    plaene = []
+    # Bulk-Loading (P1-6)
+    plaene = get_week_plans(given_date)
+    
     day_forms = []
-    for given_day in given_week:
-        plan = db.session.scalars(select(MealPlan).filter_by(date=given_day)).one_or_none()
-        if plan is None:
-            plan = MealPlan(date=given_day)
-        form = EditDayForm(prefix=f"plan_{given_day}",obj=plan)
+    for plan in plaene:
+        form = EditDayForm(prefix=f"plan_{plan.date}", obj=plan)
         day_forms.append(form)
-        plaene.append(plan)
 
     for day_form in day_forms:
         if day_form.submit.data:
@@ -312,6 +327,7 @@ def forbidden():
 def einkaufsliste():
     return render_template("einkaufsliste.html", page_title="Einkaufsliste")
 
+
 @bp.route("/setup-db", methods=["GET", "POST"])
 def setup_db():
     # Prüfen, ob DB bereits initialisiert ist
@@ -324,7 +340,6 @@ def setup_db():
     except exc.OperationalError:
         db_exists = False
     except Exception:
-        # Andere Fehler werden hier erst mal ignoriert oder als "existiert nicht" gewertet
         db_exists = False
 
     if db_exists:
@@ -334,8 +349,6 @@ def setup_db():
     if request.method == "POST":
         try:
             db.create_all()
-            # Optional: Initialen Admin anlegen, falls gewünscht. 
-            # Hier erst mal nur Tabellen.
             flash("Datenbank erfolgreich initialisiert.", "success")
             return redirect(url_for("main.index"))
         except exc.SQLAlchemyError as e:

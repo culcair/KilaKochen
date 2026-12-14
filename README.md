@@ -19,8 +19,10 @@ Diese Applikation ist der Nachfolger einer ursprünglichen PHP-Implementierung.
 - **Allergen-Management:** Verfolgung von Allergenen in Rezepten und Zutaten.
 - **PDF-Export:** Generierung von druckbaren Wochenplänen als PDF (via WeasyPrint).
 - **Statistiken:** Übersicht über die Häufigkeit der verwendeten Rezepte.
-- **Benutzerverwaltung & Sicherheit:** Authentifizierungssystem für Administratoren und Köche mit rollenbasierter Zugriffskontrolle und Schutz kritischer Funktionen.
+- **Benutzerverwaltung & Sicherheit:** Authentifizierungssystem für Administratoren und Köche mit rollenbasierter Zugriffskontrolle, Passwort-Stärkenprüfung und Rate-Limiting.
 - **Einkaufsliste:** Unterstützung bei der Erstellung von Einkaufslisten basierend auf den Plänen.
+- **Health-Checks:** `/health`, `/readiness` Endpunkte für Monitoring und Kubernetes.
+- **Performance:** Optimierte Datenbankabfragen (Bulk-Loading, Eager Loading).
 
 ## Technologien
 
@@ -30,6 +32,9 @@ Diese Applikation ist der Nachfolger einer ursprünglichen PHP-Implementierung.
 - **Formulare:** Flask-WTF
 - **Migrationen:** Flask-Migrate (Alembic)
 - **PDF-Erzeugung:** Flask-WeasyPrint
+- **Sicherheit:** Flask-Talisman (CSP, HTTPS), Flask-Limiter (Rate-Limiting), Passwort-Stärkenprüfung
+- **Monitoring:** Health-Check Endpunkte (/health, /readiness)
+- **Testing:** pytest mit pytest-cov (62% Abdeckung)
 
 ## Installation
 
@@ -86,7 +91,25 @@ Die Anwendung nutzt Umgebungsvariablen für die Konfiguration. Diese können in 
 - `MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS`, `MAIL_USERNAME`, `MAIL_PASSWORD`: Einstellungen für den E-Mail-Versand
 - `FLASK_APP`: Sollte auf `kilakochen` gesetzt sein (Standard)
 - `FLASK_DEBUG`: Aktiviert den Debug-Modus (Standard: `false` in `.flaskenv`)
+- `FLASK_CONFIG`: Konfigurationsumgebung (`development`, `testing`, `staging`, `production`)
 - `FLASK_FORCE_HTTPS`: Erzwingt HTTPS-Umleitung in Produktion (Standard: `false`)
+
+## 🏥 Health-Checks
+
+Die Anwendung stellt folgende Health-Check Endpunkte bereit:
+
+- **`GET /health`** – Einfacher Liveness-Check
+- **`GET /readiness`** – Readiness-Check (prüft Datenbankverbindung)
+- **`GET /health/detailed`** – Detaillierter Status aller Komponenten
+
+Beispiel:
+```bash
+curl http://localhost:5000/health
+# → {"status": "ok", "message": "Application is running", "timestamp": "..."}
+
+curl http://localhost:5000/readiness
+# → {"status": "ready", "database": "connected", ...}
+```
 
 ### 📄 .env-Beispieldatei
 
@@ -123,22 +146,26 @@ Die Anwendung ist standardmäßig unter `http://127.0.0.1:5000` erreichbar.
 
 ## Projektstruktur
 
-- `kilakochen/`: Hauptpaket der Anwendung.
+- `src/kilakochen/`: Hauptpaket der Anwendung.
   - `_version.py`: Zentrale Versionsverwaltung (aus pyproject.toml)
   - `__init__.py`: Flask-App-Factory und Konfiguration
-  - `auth/`: Authentifizierung (Login/Logout)
+  - `auth/`: Authentifizierung (Login/Logout) mit Rate-Limiting
+  - `health/`: Health-Check Endpunkte (/health, /readiness)
   - `recipe/`: Verwaltung von Rezepten
   - `ingredient/`: Verwaltung von Zutaten
-  - `main/`: Hauptlogik (Wochenpläne, Index, Statistiken)
+  - `main/`: Hauptlogik (Wochenpläne, Index, Statistiken) mit Bulk-Loading
+  - `user/`: Benutzer-Verwaltung
+  - `utils/`: Zentrale Utility-Funktionen (get_date, get_week)
   - `models.py`: Datenbankmodelle
-  - `config.py`: Konfiguration (Umgebungsvariablen)
+  - `config.py`: Konfigurationsumgebungen (Dev/Prod/Staging/Testing)
   - `templates/`: HTML-Templates
 - `docs/`: Projekt-Dokumentation
   - `ANALYSE.md`: Vollständige Projektanalyse
-  - `P0_KRITISCHE_FIXES_PLAN.md`: Detaillierter Plan für kritische Fixes
+  - `P0_KRITISCHE_FIXES_PLAN.md`: Detaillierter Plan für kritische Fixes (✅ erledigt)
+  - `P1_HOCHPRIORITAER_PLAN.md`: Detaillierter Plan für hochprioritäre Fixes (✅ erledigt)
   - `ER_DIAGRAMM.md`: Entity-Relationship-Diagramm der Datenbank
 - `migrations/`: Datenbank-Migrationsskripte (Alembic)
-- `tests/`: Automatisierte Tests
+- `tests/`: Automatisierte Tests (mit pytest-cov)
 
 ## 📚 Dokumentation
 

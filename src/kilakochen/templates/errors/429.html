@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="alert alert-warning" role="alert">
+        <h4 class="alert-heading">{{ _('Zu viele Anfragen') }}</h4>
+        <p>{{ _('Sie haben zu viele Anfragen gesendet. Bitte warten Sie') }} {{ retry_after }} {{ _('Sekunden, bevor Sie es erneut versuchen.') }}</p>
+        <hr>
+        <p class="mb-0">{{ _('Dies ist eine Sicherheitsmaßnahme zum Schutz vor Brute-Force-Angriffen.') }}</p>
+    </div>
+    <p><a href="{{ url_for('main.index') }}" class="btn btn-primary">{{ _('Zurück zur Startseite') }}</a></p>
+</div>
+{% endblock %}

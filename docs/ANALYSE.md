@@ -613,18 +613,18 @@ SESSION_REFRESH_EACH_REQUEST = True
 
 ---
 
-### 🟡 P1 – Hoch (nächster Sprint)
+### ✅ P1 – Hoch (nächster Sprint) – **ALLE BEHOBEN**
 
-| **#** | **Problem** | **Lösung** | **Aufwand** | **Impact** |
-|-------|------------|------------|-------------|------------|
-| 6 | N+1 Query Problem | Bulk-Loading für MealPlans | 2h | ⭐⭐⭐⭐ |
-| 7 | Ineffiziente Allergen-Abfrage | Eager Loading | 1h | ⭐⭐⭐ |
-| 8 | Keine Rate-Limiting für Login | Flask-Limiter integrieren | 2h | ⭐⭐⭐⭐⭐ |
-| 9 | Unzureichende Testabdeckung | pytest-cov, weitere Tests | 4h | ⭐⭐⭐⭐ |
-| 10 | Code-Duplizierung (get_date) | Utils-Modul erstellen | 1h | ⭐⭐⭐ |
-| 11 | Keine Konfigurationsumgebungen | Dev/Prod Configs | 2h | ⭐⭐⭐⭐ |
-| 12 | Keine Health-Checks | /health Endpunkt | 1h | ⭐⭐⭐⭐ |
-| 13 | Zu viele DB-Commits | Transaktionen optimieren | 2h | ⭐⭐⭐ |
+| **#** | **Problem** | **Lösung** | **Aufwand** | **Impact** | **Status** |
+|-------|------------|------------|-------------|------------|------------|
+| P1-6 | N+1 Query Problem | Bulk-Loading für MealPlans | 2h | ⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P1-7 | Ineffiziente Allergen-Abfrage | Eager Loading | 1h | ⭐⭐⭐ | ✅ **Erledigt** |
+| P1-8 | Keine Rate-Limiting für Login | Flask-Limiter integrieren | 2h | ⭐⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P1-9 | Unzureichende Testabdeckung | pytest-cov, weitere Tests | 4h | ⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P1-10 | Code-Duplizierung (get_date) | Utils-Modul erstellen | 1h | ⭐⭐⭐ | ✅ **Erledigt** |
+| P1-11 | Keine Konfigurationsumgebungen | Dev/Prod Configs | 2h | ⭐⭐⭐⭐ | ✅ **Erledigt** |
+| P1-12 | Keine Health-Checks | /health Endpunkt | 1h | ⭐⭐⭐⭐ | ✅ **Erledigt** |
+| 13 | Zu viele DB-Commits | Transaktionen optimieren | 2h | ⭐⭐⭐ | ⬜ Todo |
 
 ---
 

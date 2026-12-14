@@ -8,6 +8,8 @@ from flask_login import LoginManager
 from flask_babel import Babel, lazy_gettext as _l
 from flask_bootstrap import Bootstrap5
 from flask_talisman import Talisman
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 from sqlalchemy import MetaData, exc
 from config import Config
 from flask_wtf import CSRFProtect
@@ -29,6 +31,13 @@ talisman = Talisman()
 bootstrap = Bootstrap5()
 csrf = CSRFProtect()
 
+# Rate-Limiter für Schutz vor Brute-Force-Angriffen (P1-8)
+limiter = Limiter(
+    key_func=get_remote_address,
+    default_limits=["200 per day", "50 per hour"],
+    storage_uri="memory://"  # In Produktion: Redis verwenden
+)
+
 metadata = MetaData(
     naming_convention={
         "ix": "ix_%(column_0_label)s",
@@ -42,7 +51,19 @@ metadata = MetaData(
 db = SQLAlchemy(metadata=metadata)
 
 
-def create_app(config_class=Config):
+def create_app(config_class=None):
+    """
+    Erstellt und konfiguriert die Flask-Anwendung (P1-11).
+    
+    Args:
+        config_class: Konfigurationsklasse oder None für automatische Selektion
+                     basierend auf FLASK_CONFIG Umgebungsvariable
+    """
+    from config import get_config
+    
+    if config_class is None:
+        config_class = get_config()
+    
     app = Flask(__name__)
     app.config.from_object(config_class)
     app.logger.info(app.config["SQLALCHEMY_DATABASE_URI"])
@@ -52,12 +73,17 @@ def create_app(config_class=Config):
     babel.init_app(app, locale_selector=get_locale)
     bootstrap.init_app(app)
     csrf.init_app(app)
+    limiter.init_app(app)
     if not app.testing and not app.debug:
         talisman.init_app(app)
 
     from kilakochen.errors import bp as errors_bp
 
     app.register_blueprint(errors_bp)
+
+    from kilakochen.health import bp as health_bp
+
+    app.register_blueprint(health_bp)
 
     from kilakochen.user import bp as user_bp
 
@@ -149,3 +175,14 @@ def create_app(config_class=Config):
 
 
 from kilakochen import models
+from kilakochen.models import (
+    User,
+    Recipe,
+    RecipeCategory,
+    Ingredient,
+    Allergen,
+    IngredientsGroup,
+    Unit,
+    RecipeIngredient,
+    MealPlan,
+)

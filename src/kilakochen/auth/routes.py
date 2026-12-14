@@ -1,9 +1,9 @@
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
-from kilakochen import db
+from kilakochen import db, limiter
 from kilakochen.auth import bp
-from flask import flash, redirect, render_template, url_for, request
+from flask import flash, redirect, render_template, url_for, request, jsonify
 from flask_login import current_user, login_user, logout_user
 
 from kilakochen.auth.forms import LoginForm
@@ -11,6 +11,8 @@ from kilakochen.models import User
 
 
 @bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("5 per minute")  # Maximal 5 Login-Versuche pro Minute (P1-8)
+@limiter.limit("50 per hour")    # Maximal 50 Login-Versuche pro Stunde
 def login():
     if current_user.is_authenticated:
         return redirect(url_for("overview"))
