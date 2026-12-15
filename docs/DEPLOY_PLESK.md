@@ -100,6 +100,21 @@ Python-Karte.
 
 ## 8. Troubleshooting
 
+- **SSH: „Too many authentication failures“** (Server beendet nach zu vielen
+  Auth-Versuchen, weil der ssh-agent alle Keys anbietet): nur den richtigen Key
+  nutzen, z. B. `ssh -o IdentitiesOnly=yes -i ~/.ssh/<key> <user>@<host>` oder
+  `ssh-add -D` (Agent leeren) und nur den Plesk-Key laden. Komfortabel über
+  `~/.ssh/config`:
+  ```
+  Host plesk
+      HostName 202.61.233.126
+      User <dein-user>
+      IdentityFile ~/.ssh/<keyfile>
+      IdentitiesOnly yes
+  ```
+  Dann reicht `ssh plesk` — und die Skripte mit Alias:
+  `./scripts/sync-vendor.sh plesk /flask_app`, `ssh plesk "cd /flask_app && ./deploy.sh"`.
+
 - **Push läuft, aber nichts passiert:** Webhook-URL korrekt eingetragen?
   GitHub/Codeberg → Settings → Webhooks → Delivery prüfen. In Plesk Git →
   **Pull Updates** manuell klicken.
