@@ -10,8 +10,8 @@ export PYTHONPATH="$PWD/vendor:$PWD/src:$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
 if [ -x venv/bin/python ]; then
   PY=venv/bin/python
-elif command -v python3.12 >/dev/null 2>&1; then
-  PY=python3.12
+elif command -v python3.11 >/dev/null 2>&1; then
+  PY=python3.11
 else
   PY=python3
 fi

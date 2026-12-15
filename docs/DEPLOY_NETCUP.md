@@ -12,7 +12,7 @@ liegen entpackt in `vendor/` (lokal gebaut, einmalig per SCP hochgeladen) und we
 ## 1. Voraussetzungen
 
 - netcup Webhosting mit SSH-Zugang (im SCP freischalten) und SCP-Zugang.
-- Domain im SCP vorhanden; Python 3.12 im SCP auswählbar.
+- Domain im SCP vorhanden; Python 3.11 im SCP auswählbar.
 - Server-Architektur: Linux **x86_64, glibc >= 2.17** (manylinux2014-Wheels).
   `vendor/` ist dafür gebaut (`scripts/vendor-deps.sh`).
 - Lokal: Branch `deploy/netcup` (Push auf GitHub/Codeberg, auf dem Server `git pull`).
@@ -40,7 +40,7 @@ python3 -c "import secrets; print(secrets.token_hex(32))"   # als SECRET_KEY in 
 
 `deploy.sh` macht: `git pull --ff-only`, `PYTHONPATH=vendor:src:.`, kopiert
 `src/kilakochen/static` nach `public/static`, führt `flask db upgrade` aus
-(`FLASK_APP=passenger_wsgi.py`, Python 3.12) und touched `tmp/restart.txt`.
+(`FLASK_APP=passenger_wsgi.py`, Python 3.11) und touched `tmp/restart.txt`.
 
 ## 3. Konfiguration im netcup SCP
 
@@ -49,7 +49,7 @@ Pro Domain bzw. Subdomain:
 1. **Dokument-Root** auf `<app-root>/public` setzen (damit `app.db`, `.env`,
    `config.py`, `vendor/` etc. NICHT direkt aus dem Web erreichbar sind).
 2. **Phusion Passenger aktivieren**, **App-Root** = Repo-Root (`.../kilakochen`),
-   **Startdatei** = `passenger_wsgi.py`, **Python-Version** = 3.12.
+   **Startdatei** = `passenger_wsgi.py`, **Python-Version** = 3.11.
 3. **Let's Encrypt** aktivieren. TLS terminiert am Apache; `public/.htaccess`
    setzt `X-Forwarded-Proto: https`, damit Flask-Talisman (Force-HTTPS in
    `ProductionConfig`) nicht in eine Redirect-Schleife läuft.
@@ -83,7 +83,7 @@ neu ausführen und `./scripts/sync-vendor.sh <user>@<host> <app-root>`).
   fehlschlagen; alle übrigen Funktionen sind davon nicht betroffen.
 - **Rate-Limiter** nutzt `memory://` (pro Prozess); bei mehreren
   Passenger-Prozessen gelten die Limits je Prozess.
-- **Python-Version:** `vendor/` ist für **CPython 3.12, x86_64, manylinux2014**
+- **Python-Version:** `vendor/` ist für **CPython 3.11, x86_64, manylinux2014**
   gebaut. Bei anderer Server-Python-Version `scripts/vendor-deps.sh` anpassen
   (`--python-version`, ggf. `--python-platform aarch64-unknown-linux-gnu`).
 

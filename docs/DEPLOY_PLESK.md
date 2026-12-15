@@ -55,16 +55,16 @@ erreichbar. Passenger liefert vorhandene Dateien unter `public/` (also
 Domain-Karte → **Python**:
 
 - **Enable Python** aktivieren
-- **Python-Version:** exakt **3.12** (muss zu `vendor/` passen – cp312-Wheels,
+- **Python-Version:** exakt **3.11** (muss zu `vendor/` passen – cp311-Wheels,
   einige Deps nutzen PEP-695-Syntax). Falls Plesk ein venv mit älterer Version
-  angelegt hat: per SSH `rm -rf <venv-pfad>` und `python3.12 -m venv venv`
+  angelegt hat: per SSH `rm -rf <venv-pfad>` und `python3.11 -m venv venv`
   in `/flask_app` neu anlegen.
 - **Application root:** `/flask_app` (enthält `passenger_wsgi.py`)
 - **Startup file:** `passenger_wsgi.py`
 - **Virtualenv:** das von Plesk angelegte Virtualenv genügt – es bleibt leer,
   die Module kommen aus `vendor/`. **Nicht** auf „Run Pip Install" klicken.
   `passenger_wsgi.py` wechselt automatisch in `venv/bin/python` bzw.
-  `python3.12`, falls Passenger mit einer anderen Version startet.
+  `python3.11`, falls Passenger mit einer anderen Version startet.
 
 ## 5. Einmalig auf dem Server (per SSH)
 
@@ -75,7 +75,7 @@ cd /flask_app
 # (erstmalig und bei jedem Update; Fallback ohne rsync auf dem Server:
 #  tar czf - vendor | ssh <user>@<host> 'tar xzf - -C /flask_app')
 cp .env.example .env            # FLASK_CONFIG=production, SECRET_KEY=<secrets.token_hex(32)>
-python3.12 -m venv venv         # optional: Ziel für den Interpreter-Wechsel in passenger_wsgi.py
+python3.11 -m venv venv         # optional: Ziel für den Interpreter-Wechsel in passenger_wsgi.py
 ./scripts/install-server-hooks.sh   # git-Hooks für automatisches Post-Deploy
 ./deploy.sh                     # erster Lauf (oder erster Push nach Webhook-Einrichtung)
 ```
@@ -128,11 +128,11 @@ Python-Karte.
   Hooks liegen in `.git/hooks/post-merge` bzw. `post-checkout`
   (neu installieren mit `./scripts/install-server-hooks.sh`).
 - **Passenger-Traceback mit `SyntaxError: invalid syntax` (z. B. `type WarningAction = ...` in
-  `vendor/deprecated/classic.py`):** der Interpreter ist älter als Python 3.12.
-  Prüfen: `ssh plesk "python3 --version"`. Fix: in Plesk Python-Version **3.12**
-  einstellen, venv mit `python3.12 -m venv venv` neu anlegen (altes venv vorher
+  `vendor/deprecated/classic.py`):** der Interpreter ist älter als Python 3.11.
+  Prüfen: `ssh plesk "python3 --version"`. Fix: in Plesk Python-Version **3.11**
+  einstellen, venv mit `python3.11 -m venv venv` neu anlegen (altes venv vorher
   löschen), dann `touch /flask_app/tmp/restart.txt`. `passenger_wsgi.py` re-exekt
-  automatisch in `python3.12`, sobald vorhanden.
+  automatisch in `python3.11`, sobald vorhanden.
 - **500 nach Deploy:** `logs/kilakochen.log` (App) und die Apache/Passenger-Logs
   der Domain-Karte prüfen. Häufig: `vendor/` fehlt oder wurde für eine andere
   Python-Version/Architektur gebaut → `scripts/vendor-deps.sh` anpassen

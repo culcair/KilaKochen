@@ -10,19 +10,21 @@ import sys
 
 APP_ROOT = os.path.dirname(os.path.abspath(__file__))
 VENV_PYTHON = os.path.join(APP_ROOT, "venv", "bin", "python")
-# vendor/ ist für genau CPython 3.12 gebaut (cp312-Wheels, PEP-695-Syntax in Deps)
-REQUIRED_PYTHON = (3, 12)
+# vendor/ ist für genau die Ziel-Python-Version gebaut (cp311-Wheels, siehe
+# scripts/vendor-deps.sh -> PYTHON_VERSION)
+REQUIRED_PYTHON = (3, 11)
 
 if sys.version_info[:2] != REQUIRED_PYTHON:
-    # Passenger/Plesk-Interpreter hat die falsche Version -> in Python 3.12 wechseln
-    for candidate in (VENV_PYTHON, shutil.which("python3.12")):
+    # Passenger/Plesk-Interpreter hat die falsche Version -> in Ziel-Version wechseln
+    exe = f"python{REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]}"
+    for candidate in (VENV_PYTHON, shutil.which(exe)):
         if candidate and os.path.exists(candidate) and os.path.realpath(candidate) != os.path.realpath(sys.executable):
             os.execl(candidate, candidate, *sys.argv)
     raise RuntimeError(
         f"KilaKochen braucht exakt Python {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]} "
-        f"(vendor/ enthält cp312-Wheels), läuft aber unter {sys.version.split()[0]}. "
-        "Bitte in Plesk die Python-Version 3.12 einstellen und/oder das venv neu anlegen: "
-        "python3.12 -m venv venv"
+        f"(vendor/ enthält cp{REQUIRED_PYTHON[0]}{REQUIRED_PYTHON[1]}-Wheels), läuft aber unter {sys.version.split()[0]}. "
+        f"Bitte in Plesk die Python-Version {REQUIRED_PYTHON[0]}.{REQUIRED_PYTHON[1]} einstellen "
+        f"und/oder das venv neu anlegen: {exe} -m venv venv"
     )
 
 # vendor/ enthält die Python-Module (Wheels, entpackt – kein pip auf dem Server nötig),
