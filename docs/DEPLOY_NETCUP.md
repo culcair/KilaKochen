@@ -26,8 +26,8 @@ git clone <repo-url> kilakochen
 cd kilakochen
 git checkout deploy/netcup
 
-# Python-Module einmalig hochladen (lokal: ./scripts/vendor-deps.sh ausführen):
-#   scp -r vendor <user>@<host>:/var/www/vhosts/<hosting>/httpdocs/kilakochen/
+# Python-Module hochladen (lokal: ./scripts/vendor-deps.sh ausführen, dann):
+#   ./scripts/sync-vendor.sh <user>@<host> /var/www/vhosts/<hosting>/httpdocs/kilakochen
 
 # Secrets anlegen (gitignored, wird nie deployt)
 cp .env.example .env
@@ -62,9 +62,9 @@ Pro Domain bzw. Subdomain:
 ssh <user>@<host> "cd /var/www/vhosts/<hosting>/httpdocs/kilakochen && ./deploy.sh"
 ```
 
-`vendor/` nur neu hochladen, wenn sich Abhängigkeiten ändern
+`vendor/` nur neu synchronisieren, wenn sich Abhängigkeiten ändern
 (Anderungen an `pyproject.toml`/`uv.lock` → lokal `./scripts/vendor-deps.sh`
-neu ausführen und `vendor/` per SCP ersetzen).
+neu ausführen und `./scripts/sync-vendor.sh <user>@<host> <app-root>`).
 
 ## 5. Betrieb
 

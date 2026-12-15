@@ -65,8 +65,10 @@ Domain-Karte → **Python**:
 
 ```bash
 cd /flask_app
-# lokal: ./scripts/vendor-deps.sh  ->  dann:
-scp -r vendor <user>@<host>:/flask_app/
+# lokal: ./scripts/vendor-deps.sh  ->  dann vendor/ per rsync hochladen:
+#   ./scripts/sync-vendor.sh <user>@<host> /flask_app
+# (erstmalig und bei jedem Update; Fallback ohne rsync auf dem Server:
+#  tar czf - vendor | ssh <user>@<host> 'tar xzf - -C /flask_app')
 cp .env.example .env            # FLASK_CONFIG=production, SECRET_KEY=<secrets.token_hex(32)>
 ./scripts/install-server-hooks.sh   # git-Hooks für automatisches Post-Deploy
 ./deploy.sh                     # erster Lauf (oder erster Push nach Webhook-Einrichtung)
@@ -107,7 +109,7 @@ Python-Karte.
 - **500 nach Deploy:** `logs/kilakochen.log` (App) und die Apache/Passenger-Logs
   der Domain-Karte prüfen. Häufig: `vendor/` fehlt oder wurde für eine andere
   Python-Version/Architektur gebaut → `scripts/vendor-deps.sh` anpassen
-  (`--python-version`, `--python-platform`) und neu hochladen.
+  (`--python-version`, `--python-platform`) und mit `./scripts/sync-vendor.sh <user>@<host> /flask_app` neu synchronisieren.
 - **Redirect-Loop auf https:** `X-Forwarded-Proto` fehlt → siehe Abschnitt 6.
 - **`app.db` öffentlich erreichbar?** Document root prüfen (Abschnitt 3) –
   muss auf `/flask_app/public` zeigen.
