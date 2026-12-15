@@ -37,3 +37,8 @@ node_modules/
 .sass-cache/
 
 
+
+# SSH-Keys niemals committen
+test_deploy_key*
+*.key
+id_rsa*
