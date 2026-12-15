@@ -1,4 +1,6 @@
-# Deploy bei netcup mit Phusion Passenger
+# Deploy bei netcup (SCP) mit Phusion Passenger
+
+Für **Plesk** (Git-Webhook-Deployment) siehe stattdessen `docs/DEPLOY_PLESK.md`.
 
 Branch: `deploy/netcup` (enthält `passenger_wsgi.py`, `public/`, `deploy.sh`,
 `scripts/vendor-deps.sh`, `.env.example`, `requirements-prod.txt`).

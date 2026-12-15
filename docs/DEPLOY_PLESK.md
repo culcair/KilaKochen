@@ -1,0 +1,112 @@
+# Deploy auf Plesk per Git (Phusion Passenger)
+
+Branch: `deploy/netcup` (enthält `passenger_wsgi.py`, `public/`, `deploy.sh`,
+`scripts/post-deploy.sh`, `scripts/install-server-hooks.sh`, `scripts/vendor-deps.sh`).
+
+**Kein pip auf dem Server:** Die Python-Module liegen entpackt in `vendor/`
+(lokal mit `./scripts/vendor-deps.sh` gebaut, einmalig per SCP hochgeladen) und
+werden über `sys.path`/`PYTHONPATH` eingebunden.
+
+## Ablauf im Überblick
+
+`git push` auf Branch `deploy/netcup` → Webhook bei GitHub/Codeberg →
+Plesk pullt ins Deployment-Verzeichnis → git-Hook auf dem Server →
+`scripts/post-deploy.sh` (statische Dateien kopieren, Datenbank-Schema
+bei Bedarf erzeugen bzw. migrieren, `touch tmp/restart.txt`) →
+Passenger startet die App neu.
+
+## 1. Repository vorbereiten und pushen
+
+```bash
+git push origin deploy/netcup   # oder github
+```
+
+## 2. Plesk: Git-Verbindung einrichten
+
+Websites & Domains → Domain → **Git** → Repository hinzufügen:
+
+- **Remote Git repository** wählen (GitHub/Codeberg) oder eigene URL + Zugangsdaten.
+  Empfohlen: SSH – den von Plesk angezeigten SSH-Key (Repository Settings) als
+  **Deploy Key** bei GitHub/Codeberg hinterlegen (read-only reicht).
+- **Branch:** `deploy/netcup`
+- **Deployment-Modus:** *Automatic deployment* – Plesk zeigt in den
+  **Repository Settings** eine **Webhook-URL**. Diese bei GitHub/Codeberg unter
+  *Webhooks* eintragen (Push-Events, Content-Type egal). Jeder Push auf den
+  Branch pullt Plesk automatisch.
+- **Deployment-Pfad (lokaler Pfad):** z. B. `/var/www/vhosts/<sub>/httpdocs/kilakochen`
+  (Verzeichnis vorher anlegen; Plesk checkt das Repo dort aus).
+
+## 3. Plesk: Dokument-Root auf `public/` setzen
+
+Websites & Domains → Domain → **Hosting & DNS → Hosting Settings** →
+Document root: `/httpdocs/kilakochen/public`
+
+Damit sind `app.db`, `.env`, `config.py`, `vendor/` etc. **nicht** öffentlich
+erreichbar. Passenger liefert vorhandene Dateien unter `public/` (also
+`public/static/...`) direkt aus, alles andere geht an die App.
+
+## 4. Plesk: Phusion Passenger (Python) aktivieren
+
+Domain-Karte → **Python**:
+
+- **Enable Python** aktivieren
+- **Python-Version:** 3.12 (muss zu `vendor/` passen – cp312-Wheels!)
+- **Application root:** `/httpdocs/kilakochen` (enthält `passenger_wsgi.py`)
+- **Startup file:** `passenger_wsgi.py`
+- **Virtualenv:** das von Plesk angelegte Virtualenv genügt – es bleibt leer,
+  die Module kommen aus `vendor/`. **Nicht** auf „Run Pip Install" klicken.
+
+## 5. Einmalig auf dem Server (per SSH)
+
+```bash
+cd /var/www/vhosts/<sub>/httpdocs/kilakochen
+# lokal: ./scripts/vendor-deps.sh  ->  dann:
+scp -r vendor <user>@<host>:/var/www/vhosts/<sub>/httpdocs/kilakochen/
+cp .env.example .env            # FLASK_CONFIG=production, SECRET_KEY=<secrets.token_hex(32)>
+./scripts/install-server-hooks.sh   # git-Hooks für automatisches Post-Deploy
+./deploy.sh                     # erster Lauf (oder erster Push nach Webhook-Einrichtung)
+```
+
+## 6. SSL / HTTPS
+
+Domain → **SSL/TLS Certificates** → Let's Encrypt (SSL It). Danach:
+Talisman erzwingt HTTPS (`ProductionConfig`). Damit hinter dem Proxy keine
+Redirect-Schleife entsteht, muss `X-Forwarded-Proto: https` gesetzt werden:
+- `public/.htaccess` setzt den Header (wirkt, wenn Apache TLS terminiert).
+- Läuft nginx vor Apache (Plesk-Standard), in **Apache & nginx Settings →
+  Additional nginx directives** ergänzen: `proxy_set_header X-Forwarded-Proto $scheme;`
+
+## 7. Folge-Deploys
+
+```bash
+git push origin deploy/netcup
+```
+
+Plesk pullt per Webhook, der Hook führt `scripts/post-deploy.sh` aus
+(Log: `logs/deploy.log`). Manuell testen: Git → **Pull Updates**, oder per SSH
+`./deploy.sh`. App-Neustart: `touch tmp/restart.txt` oder Restart-Button der
+Python-Karte.
+
+## 8. Troubleshooting
+
+- **Push läuft, aber nichts passiert:** Webhook-URL korrekt eingetragen?
+  GitHub/Codeberg → Settings → Webhooks → Delivery prüfen. In Plesk Git →
+  **Pull Updates** manuell klicken.
+- **Alte Version nach Push:** Hook-Probleme → `logs/deploy.log` prüfen;
+  Hooks liegen in `.git/hooks/post-merge` bzw. `post-checkout`
+  (neu installieren mit `./scripts/install-server-hooks.sh`).
+- **500 nach Deploy:** `logs/kilakochen.log` (App) und die Apache/Passenger-Logs
+  der Domain-Karte prüfen. Häufig: `vendor/` fehlt oder wurde für eine andere
+  Python-Version/Architektur gebaut → `scripts/vendor-deps.sh` anpassen
+  (`--python-version`, `--python-platform`) und neu hochladen.
+- **Redirect-Loop auf https:** `X-Forwarded-Proto` fehlt → siehe Abschnitt 6.
+- **`app.db` öffentlich erreichbar?** Document root prüfen (Abschnitt 3) –
+  muss auf `.../kilakochen/public` zeigen.
+- **Erstes Deploy / frische Datenbank:** `post-deploy.sh` erkennt eine leere DB
+  (kein Alembic-Stempel) und erzeugt das Schema per `db.create_all()` +
+  `flask db stamp head`. Die Init-Migration (`drop_table ...`) erwartet eine
+  bestehende Alt-DB und läuft nur auf bereits gestempelten Datenbanken via
+  `flask db upgrade`. Alternativ im Browser einmalig die Setup-Route
+  (`/setup`, `main.setup_db`) aufrufen.
+- **Statische Dateien 404:** `public/static` wird von `post-deploy.sh` befüllt;
+  danach `touch tmp/restart.txt`.
