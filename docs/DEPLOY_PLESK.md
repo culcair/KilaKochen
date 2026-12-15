@@ -23,6 +23,11 @@ git push origin deploy/netcup   # oder github
 
 ## 2. Plesk: Git-Verbindung einrichten
 
+Hinweis: Die App ist **pfad-unabhängig** – `passenger_wsgi.py`, `deploy.sh` und
+`scripts/*.sh` arbeiten alle relativ zum eigenen Speicherort. Auf diesem
+Webspace ist die Application root `/flask_app`; im Code muss nichts angepasst
+werden.
+
 Websites & Domains → Domain → **Git** → Repository hinzufügen:
 
 - **Remote Git repository** wählen (GitHub/Codeberg) oder eigene URL + Zugangsdaten.
@@ -33,13 +38,13 @@ Websites & Domains → Domain → **Git** → Repository hinzufügen:
   **Repository Settings** eine **Webhook-URL**. Diese bei GitHub/Codeberg unter
   *Webhooks* eintragen (Push-Events, Content-Type egal). Jeder Push auf den
   Branch pullt Plesk automatisch.
-- **Deployment-Pfad (lokaler Pfad):** z. B. `/var/www/vhosts/<sub>/httpdocs/kilakochen`
+- **Deployment-Pfad (lokaler Pfad):** z. B. `/flask_app`
   (Verzeichnis vorher anlegen; Plesk checkt das Repo dort aus).
 
 ## 3. Plesk: Dokument-Root auf `public/` setzen
 
 Websites & Domains → Domain → **Hosting & DNS → Hosting Settings** →
-Document root: `/httpdocs/kilakochen/public`
+Document root: `/flask_app/public`
 
 Damit sind `app.db`, `.env`, `config.py`, `vendor/` etc. **nicht** öffentlich
 erreichbar. Passenger liefert vorhandene Dateien unter `public/` (also
@@ -51,7 +56,7 @@ Domain-Karte → **Python**:
 
 - **Enable Python** aktivieren
 - **Python-Version:** 3.12 (muss zu `vendor/` passen – cp312-Wheels!)
-- **Application root:** `/httpdocs/kilakochen` (enthält `passenger_wsgi.py`)
+- **Application root:** `/flask_app` (enthält `passenger_wsgi.py`)
 - **Startup file:** `passenger_wsgi.py`
 - **Virtualenv:** das von Plesk angelegte Virtualenv genügt – es bleibt leer,
   die Module kommen aus `vendor/`. **Nicht** auf „Run Pip Install" klicken.
@@ -59,13 +64,17 @@ Domain-Karte → **Python**:
 ## 5. Einmalig auf dem Server (per SSH)
 
 ```bash
-cd /var/www/vhosts/<sub>/httpdocs/kilakochen
+cd /flask_app
 # lokal: ./scripts/vendor-deps.sh  ->  dann:
-scp -r vendor <user>@<host>:/var/www/vhosts/<sub>/httpdocs/kilakochen/
+scp -r vendor <user>@<host>:/flask_app/
 cp .env.example .env            # FLASK_CONFIG=production, SECRET_KEY=<secrets.token_hex(32)>
 ./scripts/install-server-hooks.sh   # git-Hooks für automatisches Post-Deploy
 ./deploy.sh                     # erster Lauf (oder erster Push nach Webhook-Einrichtung)
 ```
+
+**Schreibrechte** (Plesk: Dateien → Berechtigungen, Besitzer = Webserver-/SSH-Benutzer):
+`/flask_app` muss schreibbar sein für `logs/`, `tmp/restart.txt`, `app.db`
+(SQLite) und `public/static/` (wird von `post-deploy.sh` neu befüllt).
 
 ## 6. SSL / HTTPS
 
@@ -101,7 +110,7 @@ Python-Karte.
   (`--python-version`, `--python-platform`) und neu hochladen.
 - **Redirect-Loop auf https:** `X-Forwarded-Proto` fehlt → siehe Abschnitt 6.
 - **`app.db` öffentlich erreichbar?** Document root prüfen (Abschnitt 3) –
-  muss auf `.../kilakochen/public` zeigen.
+  muss auf `/flask_app/public` zeigen.
 - **Erstes Deploy / frische Datenbank:** `post-deploy.sh` erkennt eine leere DB
   (kein Alembic-Stempel) und erzeugt das Schema per `db.create_all()` +
   `flask db stamp head`. Die Init-Migration (`drop_table ...`) erwartet eine

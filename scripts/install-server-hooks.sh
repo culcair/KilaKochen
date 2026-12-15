@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Einmalig auf dem Server per SSH ausführen (im Repo-Root):
-#   ssh <user>@<host> "cd /var/www/vhosts/<sub>/httpdocs/kilakochen && ./scripts/install-server-hooks.sh"
+#   ssh <user>@<host> "cd /flask_app && ./scripts/install-server-hooks.sh"
 # Installiert git-Hooks, damit Plesk-Git-Pulls (Webhook-Deployment) automatisch
 # scripts/post-deploy.sh ausführen.
 set -euo pipefail
