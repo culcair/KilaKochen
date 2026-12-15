@@ -13,8 +13,10 @@ VENV_PYTHON = os.path.join(APP_ROOT, "venv", "bin", "python")
 if os.path.exists(VENV_PYTHON) and os.path.realpath(sys.executable) != os.path.realpath(VENV_PYTHON):
     os.execl(VENV_PYTHON, VENV_PYTHON, *sys.argv)
 
-# Repo-Root (config.py) und src-Layout (kilakochen-Package) importierbar machen
+# vendor/ enthält die Python-Module (Wheels, entpackt – kein pip auf dem Server nötig),
+# src/ das kilakochen-Package, Repo-Root die config.py
 sys.path.insert(0, os.path.join(APP_ROOT, "src"))
+sys.path.insert(0, os.path.join(APP_ROOT, "vendor"))
 sys.path.insert(0, APP_ROOT)
 
 # Produktion erzwingen. Echte Secrets kommen aus der .env auf dem Server

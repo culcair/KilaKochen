@@ -13,6 +13,7 @@ instance/
 
 # Deploy (netcup / Phusion Passenger)
 public/static/
+vendor/
 
 .pytest_cache/
 .coverage

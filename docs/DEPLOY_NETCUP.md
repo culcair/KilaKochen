@@ -1,14 +1,19 @@
 # Deploy bei netcup mit Phusion Passenger
 
 Branch: `deploy/netcup` (enthält `passenger_wsgi.py`, `public/`, `deploy.sh`,
-`.env.example`, `requirements-prod.txt` für Python 3.12).
+`scripts/vendor-deps.sh`, `.env.example`, `requirements-prod.txt`).
+
+**Wichtig:** Auf dem Webspace wird **nichts per pip installiert**. Die Python-Module
+liegen entpackt in `vendor/` (lokal gebaut, einmalig per SCP hochgeladen) und werden
+über `sys.path` bzw. `PYTHONPATH` eingebunden.
 
 ## 1. Voraussetzungen
 
 - netcup Webhosting mit SSH-Zugang (im SCP freischalten) und SCP-Zugang.
 - Domain im SCP vorhanden; Python 3.12 im SCP auswählbar.
-- Lokal: Branch `deploy/netcup` auf den Server bringen (git clone / Push auf
-  GitHub oder Codeberg, dann `git pull` auf dem Server).
+- Server-Architektur: Linux **x86_64, glibc >= 2.17** (manylinux2014-Wheels).
+  `vendor/` ist dafür gebaut (`scripts/vendor-deps.sh`).
+- Lokal: Branch `deploy/netcup` (Push auf GitHub/Codeberg, auf dem Server `git pull`).
 
 ## 2. Erst-Setup auf dem Server (per SSH)
 
@@ -19,29 +24,28 @@ git clone <repo-url> kilakochen
 cd kilakochen
 git checkout deploy/netcup
 
-python3.12 -m venv venv
-source venv/bin/activate
-pip install -r requirements-prod.txt
+# Python-Module einmalig hochladen (lokal: ./scripts/vendor-deps.sh ausführen):
+#   scp -r vendor <user>@<host>:/var/www/vhosts/<hosting>/httpdocs/kilakochen/
 
 # Secrets anlegen (gitignored, wird nie deployt)
 cp .env.example .env
 python3 -c "import secrets; print(secrets.token_hex(32))"   # als SECRET_KEY in .env eintragen
 # .env: FLASK_CONFIG=production, SECRET_KEY=<token_hex>
 
-# statische Dateien in die Dokument-Root kopieren + Migrationen + Restart
+# statische Dateien kopieren + Migrationen + Restart
 ./deploy.sh
 ```
 
-Hinweis: `deploy.sh` macht `git pull --ff-only`, `pip install`, kopiert
+`deploy.sh` macht: `git pull --ff-only`, `PYTHONPATH=vendor:src:.`, kopiert
 `src/kilakochen/static` nach `public/static`, führt `flask db upgrade` aus
-(`FLASK_APP=passenger_wsgi.py`) und touched `tmp/restart.txt`.
+(`FLASK_APP=passenger_wsgi.py`, Python 3.12) und touched `tmp/restart.txt`.
 
 ## 3. Konfiguration im netcup SCP
 
 Pro Domain bzw. Subdomain:
 
 1. **Dokument-Root** auf `<app-root>/public` setzen (damit `app.db`, `.env`,
-   `config.py` etc. NICHT direkt aus dem Web erreichbar sind).
+   `config.py`, `vendor/` etc. NICHT direkt aus dem Web erreichbar sind).
 2. **Phusion Passenger aktivieren**, **App-Root** = Repo-Root (`.../kilakochen`),
    **Startdatei** = `passenger_wsgi.py`, **Python-Version** = 3.12.
 3. **Let's Encrypt** aktivieren. TLS terminiert am Apache; `public/.htaccess`
@@ -56,35 +60,42 @@ Pro Domain bzw. Subdomain:
 ssh <user>@<host> "cd /var/www/vhosts/<hosting>/httpdocs/kilakochen && ./deploy.sh"
 ```
 
+`vendor/` nur neu hochladen, wenn sich Abhängigkeiten ändern
+(Anderungen an `pyproject.toml`/`uv.lock` → lokal `./scripts/vendor-deps.sh`
+neu ausführen und `vendor/` per SCP ersetzen).
+
 ## 5. Betrieb
 
 - **Neustart der App:** `touch tmp/restart.txt`
 - **Logs:** `logs/kilakochen.log` (rotierend, 10 Backups) im App-Root;
-  Passenger-/Apache-Fehler liegen in den netcup-SCP-Logs bzw. den Apache-Logs.
+  Passenger-/Apache-Fehler in den netcup-SCP-Logs bzw. Apache-Logs.
 - **Backup:** `app.db` (SQLite, liegt im App-Root) regelmäßig sichern
   (`scp` oder netcup-Backup). Vor Migrationen zusätzlich Kopie anlegen.
 - **Health-Checks:** `/health` und `/readiness`.
 
 ## 6. Bekannte Einschränkungen
 
-- **PDF-Export (WeasyPrint):** benötigt Systembibliotheken (libpango, cairo),
-  die auf Sharedhosting nicht installierbar sind. Der PDF-Export kann daher
+- **PDF-Export (WeasyPrint):** die Python-Seite ist in `vendor/` enthalten, aber
+  WeasyPrint braucht zusätzlich Systembibliotheken (libpango, cairo), die auf
+  Sharedhosting nicht nachinstallierbar sind. Der PDF-Export kann daher
   fehlschlagen; alle übrigen Funktionen sind davon nicht betroffen.
 - **Rate-Limiter** nutzt `memory://` (pro Prozess); bei mehreren
   Passenger-Prozessen gelten die Limits je Prozess.
-- **Python-Version:** `pyproject.toml` verlangt auf diesem Branch
-  `requires-python = ">=3.12"` (main bleibt bei >=3.15). `requirements-prod.txt`
-  ist mit `uv export --no-dev --no-emit-project --python 3.12` erzeugt.
+- **Python-Version:** `vendor/` ist für **CPython 3.12, x86_64, manylinux2014**
+  gebaut. Bei anderer Server-Python-Version `scripts/vendor-deps.sh` anpassen
+  (`--python-version`, ggf. `--python-platform aarch64-unknown-linux-gnu`).
 
 ## 7. Troubleshooting
 
 - **Weiße Seite / 500:** `logs/kilakochen.log` prüfen; Passenger-Startfehler
   stehen in den Apache-Logs. Häufig: fehlendes `SECRET_KEY` in `.env`
-  (`ProductionConfig` wirft sonst ValueError), fehlende Migrationen
-  (`flask db upgrade` via `deploy.sh`).
+  (`ProductionConfig` wirft sonst ValueError), fehlendes `vendor/`
+  (ImportError beim Start), fehlende Migrationen (`./deploy.sh`).
+- **ImportError / undefined symbol bei .so-Dateien:** `vendor/` wurde für eine
+  andere Architektur/Python-Version gebaut → `scripts/vendor-deps.sh` mit
+  passenden `--python-version`/`--python-platform` neu bauen und hochladen.
 - **Redirect-Loop auf https:** `X-Forwarded-Proto` wird nicht gesetzt →
   `public/.htaccess` prüfen (AllowOverride für `FileInfo` nötig).
 - **Statische Dateien 404:** `deploy.sh` kopiert `src/kilakochen/static`
-  nach `public/static` – nach manuellem Kopieren `touch tmp/restart.txt`.
-- **App startet nicht nach git pull:** `touch tmp/restart.txt`, ggf.
-  `pip install -r requirements-prod.txt` im venv wiederholen.
+  nach `public/static` – danach `touch tmp/restart.txt`.
+- **App startet nicht nach git pull:** `touch tmp/restart.txt`.
