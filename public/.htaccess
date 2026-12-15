@@ -1,0 +1,6 @@
+# Dokument-Root der App: hier liegen nur statische Dateien (public/static).
+# Passenger liefert vorhandene Dateien direkt aus, alles andere geht an die App.
+Options -Indexes
+
+# TLS terminiert netcup am Apache; Flask-Talisman/ProxyFix benötigen diesen Header.
+RequestHeader set X-Forwarded-Proto "https" env=HTTPS

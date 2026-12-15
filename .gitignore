@@ -11,6 +11,9 @@ __pycache__/
 
 instance/
 
+# Deploy (netcup / Phusion Passenger)
+public/static/
+
 .pytest_cache/
 .coverage
 htmlcov/

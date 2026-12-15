@@ -155,10 +155,14 @@ def create_app(config_class=None):
             mail_handler.setLevel(logging.ERROR)
             app.logger.addHandler(mail_handler)
 
-        if not os.path.exists("logs"):
-            os.mkdir("logs")
+        # Absoluter Pfad (unabhängig vom cwd, z. B. unter Phusion Passenger)
+        logs_dir = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            "logs",
+        )
+        os.makedirs(logs_dir, exist_ok=True)
         file_handler = RotatingFileHandler(
-            "logs/kilakochen.log", maxBytes=10240, backupCount=10
+            os.path.join(logs_dir, "kilakochen.log"), maxBytes=10240, backupCount=10
         )
         file_handler.setFormatter(
             logging.Formatter(
@@ -186,3 +190,8 @@ from kilakochen.models import (
     RecipeIngredient,
     MealPlan,
 )
+
+
+def main():
+    """Konsolen-Einstieg (pyproject [project.scripts] kilakochen = "kilakochen:main")."""
+    create_app().run()
